@@ -1,0 +1,56 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  shoppingList ShoppingListItem[]
+}
+
+model Supermarket {
+  id      Int       @id @default(autoincrement())
+  name    String    @unique // e.g., 'Lidl', 'Rewe'
+  products Product[]
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  originalName   String      // The name scraped from the website
+  name_en        String?
+  name_de        String?
+  name_zh        String?
+  supermarketId  Int
+  supermarket    Supermarket @relation(fields: [supermarketId], references: [id])
+  price          Float
+  unit           String      // e.g., "kg", "Stück"
+  imageUrl       String?
+  validFrom      DateTime
+  validTo        DateTime
+  createdAt      DateTime    @default(now())
+  
+  shoppingListItems ShoppingListItem[]
+  @@index([supermarketId])
+}
+
+model ShoppingListItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId]) // A user can only have a product once in their list
+}
